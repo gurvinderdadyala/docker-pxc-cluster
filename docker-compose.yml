@@ -1,0 +1,55 @@
+services:
+  # Init container to provision shared SSL certificates
+  pxc-certs:
+    image: percona/percona-xtradb-cluster:8.0
+    container_name: pxc-certs
+    user: root
+    command: >
+      sh -c "if [ ! -f /certs/ca.pem ]; then
+      mysql_ssl_rsa_setup --datadir=/certs;
+      openssl rsa -in /certs/server-key.pem -out /certs/server-key.pem;
+      openssl rsa -in /certs/client-key.pem -out /certs/client-key.pem;
+      chown -Rv mysql:mysql /certs;
+      chmod -Rv 500 /certs/*;
+      fi"
+    volumes:
+      - ./cert:/certs
+
+  # Node 1: The Bootstrap Node
+  pxc-node1:
+    image: percona/percona-xtradb-cluster:8.0
+    container_name: pxc-node1
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - XTRABACKUP_PASSWORD=${XTRABACKUP_PASSWORD}
+      - CLUSTER_NAME=my_pxc_cluster
+    cap_add:
+      - SYS_PTRACE
+    volumes:
+     # - pxc_data_node1:/var/lib/mysql
+      - ./config:/etc/percona-xtradb-cluster.conf.d
+      - ./cert:/cert
+    networks:
+      - pxc-net
+    ports:
+      - "3306:3306"
+    depends_on:
+      pxc-certs:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+
+# Named volumes for data persistence
+volumes:
+  pxc_data_node1:
+  pxc_certs_v2:
+
+# Custom bridge network for node resolution
+networks:
+  pxc-net:
+    driver: bridge
+

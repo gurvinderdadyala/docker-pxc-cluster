@@ -1,0 +1,57 @@
+services:
+  # Node 2: Joining Node
+  pxc-node2:
+    image: percona/percona-xtradb-cluster:8.0
+    container_name: pxc-node2
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - XTRABACKUP_PASSWORD=${XTRABACKUP_PASSWORD}
+      - CLUSTER_NAME=my_pxc_cluster
+      - CLUSTER_JOIN=pxc-node1, pxc-node3
+    cap_add:
+      - SYS_PTRACE
+    restart: on-failure
+    volumes:
+     # - pxc_data_node2:/var/lib/mysql
+      - ./config:/etc/percona-xtradb-cluster.conf.d
+      - ./cert:/cert
+    networks:
+      - pxc-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Node 3: Joining Node
+  pxc-node3:
+    image: percona/percona-xtradb-cluster:8.0
+    container_name: pxc-node3
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - XTRABACKUP_PASSWORD=${XTRABACKUP_PASSWORD}
+      - CLUSTER_NAME=my_pxc_cluster
+      - CLUSTER_JOIN=pxc-node1, pxc-node2
+    cap_add:
+      - SYS_PTRACE
+    restart: on-failure
+    volumes:
+     # - pxc_data_node3:/var/lib/mysql
+      - ./config:/etc/percona-xtradb-cluster.conf.d
+      - ./cert:/cert
+    networks:
+      - pxc-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+# Named volumes for data persistence
+volumes:
+  pxc_data_node2:
+  pxc_data_node3:
+
+networks:
+  pxc-net:
+    driver: bridge

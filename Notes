@@ -1,0 +1,10 @@
+
+docker run --name pxc-cert --rm -v ./cert:/cert percona/percona-xtradb-cluster:8.0 mysql_ssl_rsa_setup -d ./cert
+
+docker run -d -e MYSQL_ROOT_PASSWORD=test1234# -e CLUSTER_NAME=pxc-cluster1 --name=pxc-node1 --net=pxc-network -v ./cert:/cert -v ./config:/etc/percona-xtradb-cluster.conf.d percona/percona-xtradb-cluster:8.0
+
+
+docker run -d -e MYSQL_ROOT_PASSWORD=test1234# -e CLUSTER_NAME=pxc-cluster1 -e CLUSTER_JOIN=pxc-node1 --name=pxc-node2 --net=pxc-network -v ./cert:/cert -v ./config:/etc/percona-xtradb-cluster.conf.d percona/percona-xtradb-cluster:8.0
+
+
+docker run -d -e MYSQL_ROOT_PASSWORD=test1234# -e CLUSTER_NAME=pxc-cluster1 -e CLUSTER_JOIN=pxc-node1 --name=pxc-node3 --net=pxc-network -v ./cert:/cert -v ./config:/etc/percona-xtradb-cluster.conf.d percona/percona-xtradb-cluster:8.0
